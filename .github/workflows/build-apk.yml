@@ -49,7 +49,8 @@ jobs:
                   if relative.is_absolute() or ".." in relative.parts:
                       raise RuntimeError(f"Ruta no permitida en ZIP: {entry.filename}")
                   target = destination.joinpath(*relative.parts)
-                  if entry.is_dir():
+                  is_directory = entry.is_dir() or normalized.endswith("/")
+                  if is_directory:
                       target.mkdir(parents=True, exist_ok=True)
                   else:
                       target.parent.mkdir(parents=True, exist_ok=True)
