@@ -33,13 +33,35 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extraer proyecto
-        run: unzip -q PATrones-Limpio.zip -d source
+      - name: Extraer proyecto (normalizar rutas Windows)
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+
+          destination = Path("source")
+          destination.mkdir(exist_ok=True)
+
+          with ZipFile("PATrones-Limpio.zip") as archive:
+              for entry in archive.infolist():
+                  normalized = entry.filename.replace("\\", "/")
+                  relative = PurePosixPath(normalized)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise RuntimeError(f"Ruta no permitida en ZIP: {entry.filename}")
+                  target = destination.joinpath(*relative.parts)
+                  if entry.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(entry))
+          PY
 
       - name: Verificar archivos
         run: |
           test -f source/app/build.gradle.kts
           test -f source/settings.gradle.kts
+          test -f source/app/src/main/java/com/patrones/app/MainActivity.kt
+          test -f source/app/src/main/java/com/patrones/app/PatronesApi.kt
           echo "Estructura del proyecto correcta"
 
       - name: Compilar APK
