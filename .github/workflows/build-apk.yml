@@ -1,4 +1,3 @@
-
 name: Build PATrones APK
 
 on:
@@ -6,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/android-connected-ui
 
 jobs:
   build:
